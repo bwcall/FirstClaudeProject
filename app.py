@@ -19,6 +19,13 @@ def load_people() -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def parse_int(value: Optional[str]) -> Optional[int]:
+    try:
+        return int(value) if value and value.strip() else None
+    except ValueError:
+        return None
+
+
 def filter_people(
     people: list[dict],
     gender: Optional[str] = None,
@@ -45,19 +52,21 @@ def filter_people(
 async def index(
     request: Request,
     gender: Optional[str] = None,
-    min_age: Optional[int] = None,
-    max_age: Optional[int] = None,
+    min_age: Optional[str] = None,
+    max_age: Optional[str] = None,
     name: Optional[str] = None,
 ):
+    min_age_int = parse_int(min_age)
+    max_age_int = parse_int(max_age)
     people = load_people()
-    results = filter_people(people, gender=gender, min_age=min_age, max_age=max_age, name=name)
+    results = filter_people(people, gender=gender or None, min_age=min_age_int, max_age=max_age_int, name=name or None)
     return templates.TemplateResponse(request, "index.html", context={
         "results": results,
         "total": len(results),
         "total_all": len(people),
         "gender": gender or "",
-        "min_age": min_age if min_age is not None else "",
-        "max_age": max_age if max_age is not None else "",
+        "min_age": min_age or "",
+        "max_age": max_age or "",
         "name": name or "",
     })
 
@@ -65,10 +74,10 @@ async def index(
 @app.get("/api/people")
 async def api_people(
     gender: Optional[str] = None,
-    min_age: Optional[int] = None,
-    max_age: Optional[int] = None,
+    min_age: Optional[str] = None,
+    max_age: Optional[str] = None,
     name: Optional[str] = None,
 ):
     people = load_people()
-    results = filter_people(people, gender=gender, min_age=min_age, max_age=max_age, name=name)
+    results = filter_people(people, gender=gender or None, min_age=parse_int(min_age), max_age=parse_int(max_age), name=name or None)
     return {"count": len(results), "results": results}
