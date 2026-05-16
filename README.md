@@ -1,25 +1,41 @@
-# People CSV Splitter
+# People CSV Filter
 
-A small Python utility that splits a CSV dataset of people by gender into separate files.
-
-## Dataset
-
-`people.csv` contains 400 rows with the following columns:
-
-| Column | Description |
-|--------|-------------|
-| `Name` | Full name |
-| `Age` | Age (18–85) |
-| `Gender` | `Male` or `Female` |
+A command-line utility to filter a CSV dataset of 400 people by gender, age, and name.
 
 ## Usage
 
 ```bash
-python3 split_by_gender.py
+python3 filter_people.py [OPTIONS]
 ```
 
-Outputs `people_male.csv` and `people_female.csv` in the same directory. The source file `people.csv` is never modified.
+All flags are optional and can be combined freely.
+
+| Flag | Description |
+|------|-------------|
+| `--gender Male\|Female` | Filter by gender |
+| `--min-age N` | Include rows where Age >= N |
+| `--max-age N` | Include rows where Age <= N |
+| `--name TEXT` | Case-insensitive substring match on Name |
+| `--input FILE` | Source file (default: `people.csv`) |
+| `--output FILE` | Write results to a file instead of stdout |
+
+## Examples
+
+```bash
+# All females aged 60–70, saved to a file
+python3 filter_people.py --gender Female --min-age 60 --max-age 70 --output senior_women.csv
+
+# Everyone with "Smith" in their name, printed to terminal
+python3 filter_people.py --name Smith
+
+# Males under 25
+python3 filter_people.py --gender Male --max-age 25
+```
+
+## Dataset
+
+`people.csv` — 400 rows, columns: `Name`, `Age` (18–85), `Gender`.
 
 ## Requirements
 
-Python 3 — no external dependencies, uses the standard library `csv` module only.
+Python 3 — no external dependencies.
