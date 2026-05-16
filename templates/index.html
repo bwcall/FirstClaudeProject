@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>People Filter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 24px 32px 16px;
+      border-bottom: 1px solid #1e2533;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; color: #fff; }
+    header p  { font-size: 0.82rem; color: #64748b; margin-top: 4px; }
+
+    .layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Filter panel ── */
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: #161b27;
+      border-right: 1px solid #1e2533;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .sidebar h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .08em; color: #64748b; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 0.82rem; color: #94a3b8; }
+
+    .field select,
+    .field input {
+      background: #0f1117;
+      border: 1px solid #2d3748;
+      border-radius: 6px;
+      color: #e2e8f0;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      width: 100%;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .field select:focus,
+    .field input:focus { border-color: #4f8ef7; }
+
+    .age-row { display: flex; gap: 8px; }
+    .age-row .field { flex: 1; }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 4px; }
+
+    button[type=submit] {
+      flex: 1;
+      padding: 9px;
+      background: #4f8ef7;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    button[type=submit]:hover { background: #3b78e0; }
+
+    .btn-reset {
+      padding: 9px 14px;
+      background: transparent;
+      border: 1px solid #2d3748;
+      border-radius: 6px;
+      color: #94a3b8;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-reset:hover { border-color: #4f8ef7; color: #e2e8f0; }
+
+    /* ── Console / results ── */
+    .console {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .console-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      border-bottom: 1px solid #1e2533;
+      background: #161b27;
+      font-size: 0.82rem;
+    }
+    .console-bar .count { color: #94a3b8; }
+    .console-bar .count strong { color: #4f8ef7; }
+    .console-bar a {
+      color: #64748b;
+      text-decoration: none;
+      font-size: 0.78rem;
+      border: 1px solid #2d3748;
+      padding: 4px 10px;
+      border-radius: 5px;
+      transition: color .15s, border-color .15s;
+    }
+    .console-bar a:hover { color: #e2e8f0; border-color: #4f8ef7; }
+
+    .table-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #1a2030;
+      color: #64748b;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: .06em;
+      padding: 10px 20px;
+      text-align: left;
+      border-bottom: 1px solid #1e2533;
+    }
+    tbody tr { border-bottom: 1px solid #1a2030; transition: background .1s; }
+    tbody tr:hover { background: #1e2533; }
+    tbody td { padding: 10px 20px; color: #cbd5e1; }
+    td.num { color: #4a5568; font-size: 0.78rem; }
+    td.name { color: #e2e8f0; font-weight: 500; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-male   { background: #1e3a6e; color: #93c5fd; }
+    .badge-female { background: #4a1040; color: #f9a8d4; }
+
+    .empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #4a5568;
+      font-size: 0.9rem;
+      padding: 60px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>People Filter</h1>
+  <p>Filter the dataset — combine any options, leave blank to show all {{ total_all }} rows.</p>
+</header>
+
+<div class="layout">
+
+  <!-- Filter sidebar -->
+  <aside class="sidebar">
+    <h2>Filters</h2>
+    <form method="get" action="/">
+
+      <div class="field">
+        <label>Gender</label>
+        <select name="gender">
+          <option value="">All genders</option>
+          <option value="Male"   {% if gender   == "Male"   %}selected{% endif %}>Male</option>
+          <option value="Female" {% if gender   == "Female" %}selected{% endif %}>Female</option>
+        </select>
+      </div>
+
+      <div class="age-row">
+        <div class="field">
+          <label>Min age</label>
+          <input type="number" name="min_age" value="{{ min_age }}" placeholder="18" min="0" max="150">
+        </div>
+        <div class="field">
+          <label>Max age</label>
+          <input type="number" name="max_age" value="{{ max_age }}" placeholder="85" min="0" max="150">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Name contains</label>
+        <input type="text" name="name" value="{{ name }}" placeholder="e.g. Smith">
+      </div>
+
+      <div class="btn-row">
+        <button type="submit">Apply</button>
+        <a href="/" class="btn-reset">Reset</a>
+      </div>
+
+    </form>
+  </aside>
+
+  <!-- Results console -->
+  <section class="console">
+    <div class="console-bar">
+      <span class="count">
+        Showing <strong>{{ total }}</strong> of {{ total_all }} rows
+      </span>
+      <a href="/api/people?gender={{ gender }}&min_age={{ min_age }}&max_age={{ max_age }}&name={{ name }}"
+         target="_blank">View JSON ↗</a>
+    </div>
+
+    <div class="table-wrap">
+      {% if results %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Gender</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in results %}
+          <tr>
+            <td class="num">{{ loop.index }}</td>
+            <td class="name">{{ row.Name }}</td>
+            <td>{{ row.Age }}</td>
+            <td>
+              <span class="badge {% if row.Gender == 'Male' %}badge-male{% else %}badge-female{% endif %}">
+                {{ row.Gender }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty">No results match the current filters.</div>
+      {% endif %}
+    </div>
+  </section>
+
+</div>
+
+</body>
+</html>
